@@ -51,7 +51,7 @@ Tool versions and maintenance status will be listed here once each tool is wired
 ## Roadmap
 
 - [x] Phase 1: sample app, multi-stage non-root Dockerfile, Hadolint, build and push to GHCR
-- [ ] Phase 2: Trivy scan, Syft SBOM
+- [x] Phase 2: Trivy scan, Syft SBOM
 - [ ] Phase 3: Cosign keyless signing, SBOM attestation, kind + Kyverno, `ImageValidatingPolicy`
 - [ ] Phase 4: blocked vs allowed demo, architecture docs, results, lessons learned
 
@@ -107,6 +107,21 @@ Run the same scan locally:
 trivy image --severity CRITICAL --ignore-unfixed \
   ghcr.io/vigneshwaraprabu/secure-supply-chain-pipeline:latest
 ```
+
+## SBOM
+
+After a passing scan, CI generates a Software Bill of Materials for the pushed image (by digest) with [Syft](https://github.com/anchore/syft) (v1.57.2) in **SPDX 2.3 JSON** format.
+
+- Download it from the workflow run's **Artifacts** section (`sbom.spdx.json`, kept 30 days).
+- In Phase 3 the same SBOM is attached to the image as a signed Cosign attestation, so it travels with the image in GHCR.
+
+Generate it locally:
+
+```bash
+syft ghcr.io/vigneshwaraprabu/secure-supply-chain-pipeline:latest -o spdx-json=sbom.spdx.json
+```
+
+For this image the SBOM is small: a static Go binary on `scratch` contains only the app module and the Go standard library.
 
 ## Scope
 
