@@ -137,3 +137,25 @@ jobs:
           severity: ${{ env.FAIL_SEVERITY }}
           ignore-unfixed: true
           exit-code: '1'
+
+  sbom:
+    name: Generate SBOM (Syft)
+    needs: [build, scan]
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read # pull the image from GHCR
+    steps:
+      - name: Generate SPDX SBOM
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          syft-version: v1.57.2
+          image: ${{ needs.build.outputs.image }}@${{ needs.build.outputs.digest }}
+          registry-username: ${{ github.actor }}
+          registry-password: ${{ secrets.GITHUB_TOKEN }}
+          format: spdx-json
+          output-file: sbom.spdx.json
+          artifact-name: sbom.spdx.json
+          upload-artifact-retention: 30
+          upload-release-assets: false
