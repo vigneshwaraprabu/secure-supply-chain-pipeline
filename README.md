@@ -99,7 +99,7 @@ After the image is pushed, CI scans it **by digest** with [Trivy](https://github
 | Failing severity | `CRITICAL` | Repository variable `TRIVY_FAIL_SEVERITY`, e.g. `HIGH,CRITICAL` |
 | Unfixed vulnerabilities | ignored by the gate | `ignore-unfixed` in the workflow |
 
-Because the scan runs after the push, a failing image still exists in GHCR, but signing (Phase 3) only runs after a passing scan, so the cluster policy will refuse it.
+Because the scan runs after the push, a failing image still exists in GHCR, but signing only runs after a passing scan, so the cluster policy will refuse it.
 
 Run the same scan locally:
 
@@ -122,6 +122,25 @@ syft ghcr.io/vigneshwaraprabu/secure-supply-chain-pipeline:latest -o spdx-json=s
 ```
 
 For this image the SBOM is small: a static Go binary on `scratch` contains only the app module and the Go standard library.
+
+## Image signing
+
+After the scan and SBOM jobs pass, CI signs the image **by digest** with [Cosign](https://github.com/sigstore/cosign) (v3.1.6) using keyless signing. There is no private key to store or leak:
+
+1. GitHub issues the job a short-lived OIDC token.
+2. Sigstore's Fulcio exchanges it for a short-lived certificate bound to this workflow's identity.
+3. The signature is recorded in the public Rekor transparency log and stored next to the image in GHCR.
+
+Verify it yourself (requires Cosign):
+
+```bash
+cosign verify \
+  --certificate-identity https://github.com/vigneshwaraprabu/secure-supply-chain-pipeline/.github/workflows/build-scan-sign.yml@refs/heads/main \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  ghcr.io/vigneshwaraprabu/secure-supply-chain-pipeline@sha256:<digest>
+```
+
+Take the digest from the workflow run's job summary. Verification checks **who signed** (this workflow on `main`), not just that a signature exists.
 
 ## Scope
 
