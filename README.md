@@ -142,6 +142,20 @@ cosign verify \
 
 Take the digest from the workflow run's job summary. Verification checks **who signed** (this workflow on `main`), not just that a signature exists.
 
+### SBOM attestation
+
+The SPDX SBOM is also attached to the image as a signed [in-toto](https://in-toto.io) attestation (`cosign attest --type spdxjson`), signed by the same workflow identity. Anyone can fetch and verify it:
+
+```bash
+cosign verify-attestation --type spdxjson \
+  --certificate-identity https://github.com/vigneshwaraprabu/secure-supply-chain-pipeline/.github/workflows/build-scan-sign.yml@refs/heads/main \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  ghcr.io/vigneshwaraprabu/secure-supply-chain-pipeline@sha256:<digest> \
+  | jq -r '.payload | @base64d | fromjson | .predicate.packages[].name'
+```
+
+The last line decodes the attestation payload and lists the packages in the SBOM.
+
 ## Scope
 
 This is a **demo / portfolio project**, not a production-ready platform. Production concerns such as multi-cluster policy rollout, key and identity governance, exception handling and monitoring are out of scope. This will be stated per component as it is built.
