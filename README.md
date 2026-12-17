@@ -156,6 +156,18 @@ cosign verify-attestation --type spdxjson \
 
 The last line decodes the attestation payload and lists the packages in the SBOM.
 
+## Local cluster
+
+Prerequisites: Docker, [kind](https://kind.sigs.k8s.io) (v0.33.0), `kubectl` and [Helm](https://helm.sh).
+
+```bash
+make up       # kind cluster (Kubernetes v1.36.4) + Kyverno v1.20.0 via Helm
+make status   # Kyverno pods should all be Running
+make down     # delete the cluster
+```
+
+The cluster name defaults to `ssc-demo`; override it with `make up CLUSTER=<name>`. The image-validation policy and the blocked/allowed demo are added in the next steps.
+
 ## Scope
 
 This is a **demo / portfolio project**, not a production-ready platform. Production concerns such as multi-cluster policy rollout, key and identity governance, exception handling and monitoring are out of scope. This will be stated per component as it is built.
