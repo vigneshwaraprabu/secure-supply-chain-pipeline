@@ -4,7 +4,7 @@ KYVERNO_CHART  ?= 3.10.0
 KYVERNO_NS     ?= kyverno
 
 .DEFAULT_GOAL := help
-.PHONY: help up down status
+.PHONY: help up policy down status
 
 help: ## Show available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-8s %s\n", $$1, $$2}'
@@ -20,6 +20,13 @@ up: ## Create the kind cluster and install Kyverno
 		--kube-context kind-$(CLUSTER) \
 		--namespace $(KYVERNO_NS) --create-namespace \
 		--version $(KYVERNO_CHART) --wait --timeout 5m
+
+policy: ## Apply the demo namespace and the signed-image policy
+	kubectl --context kind-$(CLUSTER) apply -f k8s/namespace.yaml
+	kubectl --context kind-$(CLUSTER) apply -f k8s/kyverno/image-validating-policy.yaml
+	kubectl --context kind-$(CLUSTER) wait \
+		--for=jsonpath='{.status.conditionStatus.ready}'=true \
+		imagevalidatingpolicy/require-signed-images --timeout=60s
 
 status: ## Show Kyverno pods
 	kubectl --context kind-$(CLUSTER) -n $(KYVERNO_NS) get pods
