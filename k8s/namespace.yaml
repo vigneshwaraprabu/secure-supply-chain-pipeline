@@ -1,0 +1,7 @@
+# Namespace where the signed-image policy is enforced.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: demo
+  labels:
+    supply-chain/enforce-signed-images: "true"

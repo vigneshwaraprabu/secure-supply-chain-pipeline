@@ -1,0 +1,35 @@
+# Admit pods in labelled namespaces only if every image carries a Cosign
+# keyless signature made by this repository's build-scan-sign workflow on main.
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: require-signed-images
+spec:
+  validationActions:
+    - Deny
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        supply-chain/enforce-signed-images: "true"
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+  matchImageReferences:
+    - glob: "*"
+  validationConfigurations:
+    required: true
+    mutateDigest: true
+    verifyDigest: false
+  attestors:
+    - name: workflow
+      cosign:
+        keyless:
+          identities:
+            - issuer: https://token.actions.githubusercontent.com
+              subject: https://github.com/vigneshwaraprabu/secure-supply-chain-pipeline/.github/workflows/build-scan-sign.yml@refs/heads/main
+  validations:
+    - expression: >-
+        images.containers.map(image, verifyImageSignatures(image, [attestors.workflow])).all(e, e > 0)
+      message: image must be signed by the build-scan-sign workflow of vigneshwaraprabu/secure-supply-chain-pipeline
