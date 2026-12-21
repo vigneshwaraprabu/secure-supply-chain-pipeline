@@ -166,7 +166,28 @@ make status   # Kyverno pods should all be Running
 make down     # delete the cluster
 ```
 
-The cluster name defaults to `ssc-demo`; override it with `make up CLUSTER=<name>`. The image-validation policy and the blocked/allowed demo are added in the next steps.
+The cluster name defaults to `ssc-demo`; override it with `make up CLUSTER=<name>`.
+
+## Admission policy
+
+`make policy` creates a `demo` namespace and applies a Kyverno [`ImageValidatingPolicy`](k8s/kyverno/image-validating-policy.yaml). In namespaces labelled `supply-chain/enforce-signed-images=true`, a pod is admitted only if every image has a Cosign keyless signature whose certificate identity is this repository's `build-scan-sign.yml` workflow on `main`, issued by GitHub's OIDC provider. The policy denies everything else. It also rewrites tags to digests, so what runs is what was verified.
+
+```bash
+make up && make policy
+
+# Unsigned image: denied
+kubectl -n demo run unsigned --image=nginx:1.27 --restart=Never
+# ... denied the request: ... failed to verify cosign signatures: no signatures found
+
+# Image built and signed by this workflow: admitted
+kubectl -n demo run signed --restart=Never \
+  --image=ghcr.io/vigneshwaraprabu/secure-supply-chain-pipeline:latest
+```
+
+Notes:
+
+- The first check against a registry can exceed the 10 s admission webhook timeout and fail with `context deadline exceeded`. The pod is still rejected (the policy fails closed); retry to see the policy message.
+- Namespaces without the label are not enforced. This keeps system components such as `kube-system` unaffected.
 
 ## Scope
 
