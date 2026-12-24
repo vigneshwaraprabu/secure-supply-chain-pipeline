@@ -4,7 +4,7 @@ KYVERNO_CHART  ?= 3.10.0
 KYVERNO_NS     ?= kyverno
 
 .DEFAULT_GOAL := help
-.PHONY: help up policy down status
+.PHONY: help up policy demo down status
 
 help: ## Show available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  make %-8s %s\n", $$1, $$2}'
@@ -27,6 +27,11 @@ policy: ## Apply the demo namespace and the signed-image policy
 	kubectl --context kind-$(CLUSTER) wait \
 		--for=jsonpath='{.status.conditionStatus.ready}'=true \
 		imagevalidatingpolicy/require-signed-images --timeout=60s
+
+demo: ## Run the blocked (unsigned) then allowed (signed) demo
+	CLUSTER=$(CLUSTER) ./scripts/demo-blocked.sh
+	@echo
+	CLUSTER=$(CLUSTER) ./scripts/demo-allowed.sh
 
 status: ## Show Kyverno pods
 	kubectl --context kind-$(CLUSTER) -n $(KYVERNO_NS) get pods
