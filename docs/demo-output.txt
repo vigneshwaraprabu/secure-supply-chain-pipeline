@@ -1,0 +1,21 @@
+# make demo output (kind v0.33.0, Kubernetes v1.36.4, Kyverno v1.20.0)
+# Recorded: 2026-12-23
+
+CLUSTER=ssc-demo ./scripts/demo-blocked.sh
+Deploying unsigned image: docker.io/library/nginx:1.27
+  Denied by admission: Policy require-signed-images failed: image must be signed by the build-scan-sign workflow of vigneshwaraprabu/secure-supply-chain-pipeline; verification details: image "docker.io/library/nginx:1.27@sha256:6784fb0834aa7dbbe12e3d7471e69c290df3e6ba810dc38b34ae33d3c1c05f7d", attestor "workflow": failed to verify cosign signatures: no signatures found
+
+BLOCKED as expected: Kyverno rejected the unsigned image.
+
+CLUSTER=ssc-demo ./scripts/demo-allowed.sh
+Deploying signed image: ghcr.io/vigneshwaraprabu/secure-supply-chain-pipeline:latest
+deployment.apps/ssc-app configured
+deployment "ssc-app" successfully rolled out
+
+Image the cluster is running (tag rewritten to a verified digest):
+  ghcr.io/vigneshwaraprabu/secure-supply-chain-pipeline:latest@sha256:be669cbbce6c5c3aa6005a3c304ee2e2c67a6f08de05c731feab40c014cc2bfd
+
+Calling the app:
+  {"version":"86f14c21fc087391ba855f9f8be724fede3cba7f"}
+
+ALLOWED as expected: the signed image is running.
