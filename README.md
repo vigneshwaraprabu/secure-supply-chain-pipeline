@@ -52,7 +52,7 @@ Tool versions and maintenance status will be listed here once each tool is wired
 
 - [x] Phase 1: sample app, multi-stage non-root Dockerfile, Hadolint, build and push to GHCR
 - [x] Phase 2: Trivy scan, Syft SBOM
-- [ ] Phase 3: Cosign keyless signing, SBOM attestation, kind + Kyverno, `ImageValidatingPolicy`
+- [x] Phase 3: Cosign keyless signing, SBOM attestation, kind + Kyverno, `ImageValidatingPolicy`
 - [ ] Phase 4: blocked vs allowed demo, architecture docs, results, lessons learned
 
 ## Local build
@@ -188,6 +188,24 @@ Notes:
 
 - The first check against a registry can exceed the 10 s admission webhook timeout and fail with `context deadline exceeded`. The pod is still rejected (the policy fails closed); retry to see the policy message.
 - Namespaces without the label are not enforced. This keeps system components such as `kube-system` unaffected.
+
+## Demo: blocked vs allowed
+
+```bash
+make up       # kind cluster + Kyverno
+make policy   # namespace + ImageValidatingPolicy
+make demo     # unsigned image blocked, then signed image allowed
+make down
+```
+
+| Step | Script | Image | Outcome |
+|---|---|---|---|
+| 1 | [`scripts/demo-blocked.sh`](scripts/demo-blocked.sh) | `docker.io/library/nginx:1.27` (unsigned) | Rejected at admission: `no signatures found` |
+| 2 | [`scripts/demo-allowed.sh`](scripts/demo-allowed.sh) | `ghcr.io/vigneshwaraprabu/secure-supply-chain-pipeline:latest` (signed by this workflow) | Runs; `/version` returns the commit SHA it was built from |
+
+Both scripts deploy the same hardened [`k8s/deployment.yaml`](k8s/deployment.yaml) (non-root, read-only root filesystem, all capabilities dropped) and only swap the image. Override the images with `UNSIGNED_IMAGE` and `SIGNED_IMAGE`. The recorded run is in [`docs/demo-output.txt`](docs/demo-output.txt).
+
+The scripts pin `--context kind-ssc-demo`, so they never touch whatever cluster your current kubectl context points at.
 
 ## Scope
 
