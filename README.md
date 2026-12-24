@@ -1,5 +1,7 @@
 # secure-supply-chain-pipeline
 
+[![build-scan-sign](https://github.com/vigneshwaraprabu/secure-supply-chain-pipeline/actions/workflows/build-scan-sign.yml/badge.svg?branch=main)](https://github.com/vigneshwaraprabu/secure-supply-chain-pipeline/actions/workflows/build-scan-sign.yml)
+
 > **Status: work in progress.** Built phase by phase; see [Roadmap](#roadmap).
 
 ## The problem
@@ -31,6 +33,8 @@ flowchart LR
     I -- yes --> K[Pod runs]
 ```
 
+The full trust chain and the results of each check are in [`docs/architecture.md`](docs/architecture.md).
+
 Signing is keyless: the workflow's GitHub OIDC token is exchanged for a short-lived Fulcio certificate, and the signature is recorded in the Rekor transparency log. Images are signed by digest, never by tag.
 
 ## Planned stack
@@ -53,7 +57,7 @@ Tool versions and maintenance status will be listed here once each tool is wired
 - [x] Phase 1: sample app, multi-stage non-root Dockerfile, Hadolint, build and push to GHCR
 - [x] Phase 2: Trivy scan, Syft SBOM
 - [x] Phase 3: Cosign keyless signing, SBOM attestation, kind + Kyverno, `ImageValidatingPolicy`
-- [ ] Phase 4: blocked vs allowed demo, architecture docs, results, lessons learned
+- [ ] Phase 4: blocked vs allowed demo (done), architecture docs and results (done), lessons learned
 
 ## Local build
 
